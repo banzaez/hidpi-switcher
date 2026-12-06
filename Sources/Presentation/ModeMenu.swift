@@ -8,20 +8,28 @@ struct ModeMenu: View {
     var labelProvider: (DisplayMode) -> String = \.menuTitle
     let onSelect: (DisplayMode) -> Void
 
+    private var selectionBinding: Binding<Int?> {
+        Binding(
+            get: { currentID },
+            set: { newID in
+                guard let newID,
+                      let mode = modes.first(where: { $0.id == newID }) else { return }
+                onSelect(mode)
+            }
+        )
+    }
+
     var body: some View {
         if !modes.isEmpty {
             Menu(title) {
-                ForEach(modes) { mode in
-                    Button {
-                        onSelect(mode)
-                    } label: {
-                        if mode.id == currentID {
-                            Text("✓ \(labelProvider(mode))")
-                        } else {
-                            Text(labelProvider(mode))
-                        }
+                Picker(title, selection: selectionBinding) {
+                    ForEach(modes) { mode in
+                        Text(labelProvider(mode))
+                            .tag(Optional(mode.id))
                     }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
         }
     }

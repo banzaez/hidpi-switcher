@@ -33,11 +33,11 @@ public final class LaunchAtLoginStore {
             lastError = nil
         } catch {
             log.error("Ошибка управления автозапуском: \(error.localizedDescription)")
-            lastError = "Автозапуск: \(error.localizedDescription)"
+            lastError = L("Launch at Login: %@", error.localizedDescription)
         }
         refresh()
         if enabled && requiresApproval {
-            lastError = "Разрешите автозапуск в Системных настройках → Объекты входа"
+            lastError = L("Allow Launch at Login in System Settings → Login Items")
         }
     }
 

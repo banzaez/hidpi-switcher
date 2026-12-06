@@ -16,7 +16,7 @@
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift" alt="Swift 6.0"></a>
   <a href="https://github.com/banzaez/hidpi-switcher/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-34C759.svg" alt="License: MIT"></a>
   <a href="https://github.com/banzaez/hidpi-switcher"><img src="https://img.shields.io/badge/Architecture-Universal%20(Apple%20Silicon%20%2B%20Intel)-6851FF" alt="Universal Binary"></a>
-  <a href="https://github.com/banzaez/hidpi-switcher"><img src="https://img.shields.io/badge/Unit%20Tests-29%20passed-34C759" alt="Tests"></a>
+  <a href="https://github.com/banzaez/hidpi-switcher"><img src="https://img.shields.io/badge/Unit%20Tests-28%20passed-34C759" alt="Tests"></a>
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@ Standard macOS System Settings offer little control:
 | **HiDPI on 2K / Ultrawide without SIP Disabling** | ❌ Unsupported | ⚠️ Kernel/Daemon based | ✅ **Yes (`CGVirtualDisplay`)** |
 | **10-Second Auto-Rollback Protection** | ❌ Black screen risk | ❌ Rare | ✅ **Yes (Interactive NSPanel)** |
 | **Resource Usage** | N/A | ~80–200 MB RAM | **< 15 MB RAM / 0% CPU idle** |
-| **External Dependencies** | System | Multiple frameworks | **Zero (Pure Swift 6)** |
+| **External Dependencies** | System | Multiple frameworks | **Sparkle 2 (Ed25519)** |
 | **Open Source & Privacy-Focused** | Proprietary | Often proprietary/paid | ✅ **100% MIT Open Source** |
 
 ---
@@ -82,10 +82,10 @@ Star frequently used configurations (e.g. your primary workspace scaling vs. scr
 - **Portrait & Rotated Display Support**: Seamlessly accommodates portrait orientations (e.g., `1080×1920`) with dedicated ratio filtering.
 - **Aspect Ratio Delta Filtering**: Filters out distorted 4:3 modes on 21:9 monitors and suppresses oversized internal backing buffers.
 
-### 7. Integrated In-App Auto-Updater
-- Checks the GitHub Releases API (`banzaez/hidpi-switcher`) in the background or on demand.
-- Native update window built with AppKit/SwiftUI showing release notes and download progress.
-- Atomic `.app` bundle replacement with quarantine attribute removal (`com.apple.quarantine`) and automatic relaunch.
+### 7. Sparkle 2 Auto-Updater (Ed25519)
+- Powered by **Sparkle 2** (`SPUStandardUpdaterController`) with **Ed25519** cryptographic signature verification via `appcast.xml`.
+- Automatic background checks or on-demand checking from the Settings menu.
+- Native Sparkle update dialog, delta/archive installation, and automatic relaunch.
 
 ---
 
@@ -112,27 +112,28 @@ Sources/
 │   ├── DisplayModels.swift         # DisplayDevice, DisplayMode, ModeCatalog, ModeKey
 │   ├── ModeResolver.swift          # Mode matching, deduplication & aspect ratio validation
 │   ├── CustomHiDPISpec.swift       # Geometry calculation & scale-resolutions binary encoder
-│   └── UpdateModels.swift          # SemVer 2.0 parser & release metadata
+│   └── Localization.swift          # EN/RU localization helper (Localizable.strings)
 │
 ├── Infrastructure/                 # OS bridges, private APIs & hardware clients
-│   ├── CGSPrivate.swift            # Zero-allocation SkyLight CGS symbols via @_silgen_name
+│   ├── CGSPrivate.swift            # Zero-allocation SkyLight CGS symbols + CGDisplayMode fallback
 │   ├── DisplayHardwareClient.swift # AsyncStream CoreGraphics display reconfiguration listener
 │   ├── VirtualHiDPIService.swift   # CGVirtualDisplay lifecycle & hardware mirroring
 │   ├── DisplayOverrideInstaller.swift # Root-assisted /Library/Displays plist management
 │   ├── GlobalHotKeyService.swift   # Carbon RegisterEventHotKey bridge
 │   ├── DisplayPreferencesStore.swift # Persistent settings & favorite modes in UserDefaults
-│   └── GitHubUpdateService.swift   # URLSession release downloader, ditto extractor & relaunch script
+│   ├── UpdatePreferencesStore.swift # Update check preferences in UserDefaults
+│   └── AppUpdateService.swift      # Sparkle 2 (SPUStandardUpdaterController) integration
 │
 ├── Application/                    # State management & background orchestrators
 │   ├── DisplayStore.swift          # MainActor @Observable store with display event debouncing
 │   ├── LaunchAtLoginStore.swift    # Login item registration via modern SMAppService
-│   └── UpdateStore.swift           # Automated 24h background checks & update state machine
+│   └── UpdateStore.swift           # @Observable wrapper around Sparkle update state
 │
 └── Presentation/                   # Declarative SwiftUI & AppKit UI layer
-    ├── HiDpiApp.swift              # MenuBarExtra application entry point
-    ├── ModeMenu.swift              # Menu bar extra interface with toggle states & submenus
+    ├── HiDpiApp.swift              # MenuBarExtra application entry point (EN/RU + VoiceOver)
+    ├── MenuBarIcon.swift           # Vector template icons for macOS Menu Bar
+    ├── ModeMenu.swift              # Native macOS Picker submenus for resolutions & refresh rates
     ├── RevertConfirmationDialog.swift # Floating countdown modal window (NSPanel)
-    ├── UpdateDialogView.swift      # Sparkle-style native update presenter & release notes
     └── DisplayFormatters.swift     # Localized resolution & refresh rate formatting helpers
 ```
 
@@ -140,7 +141,7 @@ Sources/
 
 - **Zero-Allocation SkyLight Private CGS API**: Direct bindings to Apple's private CGS display functions (`CGSGetCurrentDisplayMode`, `CGSConfigureDisplayMode`, `CGSGetNumberOfDisplayModes`, `CGSGetDisplayModeDescriptionOfLength`) using `@_silgen_name` and stack-allocated `CGSModeRaw` memory buffers (`0xD4` / `0xDC` byte layout). This avoids heap allocations and Objective-C runtime overhead when querying display modes.
 - **Swift 6 Strict Concurrency**: All models conform to `Sendable`, background work is strictly isolated, and state stores are bound to `@MainActor`.
-- **Swift Testing Suite**: 29 automated unit tests verifying CGS binary layouts, aspect ratio algorithms, mode grouping, portrait display logic, and SemVer update checks.
+- **Swift Testing Suite**: 28 automated unit tests verifying CGS binary layouts, aspect ratio algorithms, mode grouping, portrait display logic, virtual display lifecycle, and Sparkle update integration (with GitHub Actions CI on `macos-15`).
 
 ---
 

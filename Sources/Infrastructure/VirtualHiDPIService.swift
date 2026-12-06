@@ -46,6 +46,7 @@ private let log = Logger(subsystem: "com.local.HiDpiSwitcher", category: "Virtua
 @MainActor
 public protocol VirtualHiDPIServiceProtocol: AnyObject {
     func isVirtualHiDPIActive(for physicalDisplayID: CGDirectDisplayID) -> Bool
+    func activePhysicalDisplayIDs() -> [CGDirectDisplayID]
     func virtualDisplayID(for physicalDisplayID: CGDirectDisplayID) -> CGDirectDisplayID?
     func physicalDevice(for displayID: CGDirectDisplayID) -> DisplayDevice?
     func nativeResolution(for displayID: CGDirectDisplayID) -> (width: Int, height: Int)?
@@ -62,6 +63,8 @@ public protocol VirtualHiDPIServiceProtocol: AnyObject {
 }
 
 extension VirtualHiDPIServiceProtocol {
+    public func activePhysicalDisplayIDs() -> [CGDirectDisplayID] { [] }
+
     public func enableVirtualHiDPI(
         for device: DisplayDevice,
         nativeWidth: Int,
@@ -91,8 +94,16 @@ public final class LiveVirtualHiDPIService: VirtualHiDPIServiceProtocol {
 
     private var sessionsByPhysicalID: [CGDirectDisplayID: ActiveSession] = [:]
     private var physicalIDByVirtualID: [CGDirectDisplayID: CGDirectDisplayID] = [:]
+    private let virtualDisplayQueue = DispatchQueue(
+        label: "com.local.HiDpiSwitcher.virtualDisplay",
+        qos: .userInteractive
+    )
 
     public init() {}
+
+    public func activePhysicalDisplayIDs() -> [CGDirectDisplayID] {
+        Array(sessionsByPhysicalID.keys)
+    }
 
     private func session(for displayID: CGDirectDisplayID) -> ActiveSession? {
         if let direct = sessionsByPhysicalID[displayID] {
@@ -190,7 +201,6 @@ public final class LiveVirtualHiDPIService: VirtualHiDPIServiceProtocol {
         // ВАЖНО: используем отдельную фоновую очередь, а не DispatchQueue.main!
         // Если передать DispatchQueue.main, WindowServer блокируется при синхронном
         // вызове CGCompleteDisplayConfiguration, что приводит к ошибке 1001 (kCGErrorIllegalArgument / timeout)
-        let virtualDisplayQueue = DispatchQueue(label: "com.local.HiDpiSwitcher.virtualDisplay", qos: .userInteractive)
         descriptor.setDispatchQueue(virtualDisplayQueue)
 
         let modeType = unsafeBitCast(modeClass, to: CGVirtualDisplayModeObjC.Type.self)

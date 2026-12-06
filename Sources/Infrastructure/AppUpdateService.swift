@@ -62,7 +62,7 @@ public final class AppUpdateService: NSObject, AppUpdateManaging, SPUUpdaterDele
 
     /// Текущая версия приложения.
     public var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.5.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.6.0"
     }
 
     /// Состояние автоматической проверки обновлений в Sparkle.
@@ -82,6 +82,10 @@ public final class AppUpdateService: NSObject, AppUpdateManaging, SPUUpdaterDele
         guard let updaterController else {
             logger.warning("Sparkle не инициализирован (запуск вне .app бандла).")
             return .idle
+        }
+        guard updaterController.updater.canCheckForUpdates else {
+            logger.warning("Sparkle временно не готов к проверке обновлений (canCheckForUpdates == false).")
+            return status
         }
 
         isChecking = true
@@ -133,12 +137,11 @@ public final class AppUpdateService: NSObject, AppUpdateManaging, SPUUpdaterDele
         Task { @MainActor in
             self.isChecking = false
             if domain == SUSparkleErrorDomain {
-                // 1001 = SUNoUpdateError, 4002 = SUInstallationCanceledError
-                if code == 1001 {
+                if code == SUError.noUpdateError.rawValue {
                     self.status = .upToDate(version: self.currentVersion)
                     return
                 }
-                if code == 4002 {
+                if code == SUError.installationCanceledError.rawValue {
                     self.status = .idle
                     return
                 }
@@ -152,20 +155,5 @@ public final class AppUpdateService: NSObject, AppUpdateManaging, SPUUpdaterDele
         Task { @MainActor in
             self.isChecking = false
         }
-    }
-
-    /// Сравнение версий по стандарту SemVer (например 2.5.1 > 2.5.0).
-    public func isVersion(_ v1: String, greaterThan v2: String) -> Bool {
-        let parts1 = v1.split(separator: ".").compactMap { Int($0.prefix(while: { $0.isNumber })) }
-        let parts2 = v2.split(separator: ".").compactMap { Int($0.prefix(while: { $0.isNumber })) }
-
-        let count = max(parts1.count, parts2.count)
-        for i in 0..<count {
-            let num1 = i < parts1.count ? parts1[i] : 0
-            let num2 = i < parts2.count ? parts2[i] : 0
-            if num1 > num2 { return true }
-            if num1 < num2 { return false }
-        }
-        return false
     }
 }

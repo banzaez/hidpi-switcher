@@ -17,7 +17,7 @@ struct MenuBarContentView: View {
     var body: some View {
         // 0. Баннер доступного обновления (если найдено)
         if let availableVersion = updateStore.availableUpdateVersion {
-            Button("⚡️ Доступно обновление (\(availableVersion))...") {
+            Button(L("Update available (%@)...", availableVersion)) {
                 Task {
                     await updateStore.checkForUpdates(manual: true)
                 }
@@ -27,8 +27,8 @@ struct MenuBarContentView: View {
 
         // 1. Выбор монитора (если подключено более одного)
         if displayStore.connectedDisplays.count > 1 {
-            Menu("Выбор экрана: \(displayStore.selectedDevice?.cleanName ?? "Экран")") {
-                Picker("Экран", selection: displaySelectionBinding) {
+            Menu(L("Display: %@", displayStore.selectedDevice?.cleanName ?? L("Display"))) {
+                Picker(L("Display"), selection: displaySelectionBinding) {
                     ForEach(displayStore.connectedDisplays) { device in
                         Text(device.menuTitle)
                             .tag(device.id)
@@ -44,17 +44,17 @@ struct MenuBarContentView: View {
         if let current = displayStore.currentMode {
             VStack(alignment: .leading, spacing: 2) {
                 if let curDevice = displayStore.effectivePhysicalDevice ?? displayStore.selectedDevice {
-                    Text(displayStore.isVirtualHiDPIActive ? "\(curDevice.cleanName) • Виртуальный HiDPI" : curDevice.cleanName)
+                    Text(displayStore.isVirtualHiDPIActive ? L("%@ • Virtual HiDPI", curDevice.cleanName) : curDevice.cleanName)
                         .font(.headline)
                 }
-                Text("Разрешение: \(current.width) × \(current.height)")
+                Text(L("Resolution: %d × %d", current.width, current.height))
                     .font(.subheadline)
                 Text(current.statusSubtitle)
                     .font(.caption)
                     .foregroundStyle(current.isHiDPI ? .green : .secondary)
             }
         } else {
-            Text("Определение экрана...")
+            Text(L("Detecting display..."))
         }
 
         if let statusMessage = displayStore.statusMessage {
@@ -64,7 +64,7 @@ struct MenuBarContentView: View {
         }
 
         if displayStore.needsVirtualHiDPIHint {
-            Text("ℹ️ Нет рабочих HiDPI-режимов — включите «Виртуальный HiDPI-буфер» ниже")
+            Text("ℹ️ \(L("No working HiDPI modes — enable \"Virtual HiDPI Buffer\" below"))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -80,7 +80,7 @@ struct MenuBarContentView: View {
                 .font(.caption)
                 .foregroundStyle(.red)
             if launchStore.requiresApproval {
-                Button("Открыть настройки «Объекты входа»...") {
+                Button(L("Open Login Items Settings...")) {
                     launchStore.openSystemSettingsLoginItems()
                 }
             }
@@ -89,7 +89,7 @@ struct MenuBarContentView: View {
         Divider()
 
         // 5. Главный тумблер HiDPI для выбранного монитора
-        Toggle("Режим HiDPI (Retina)  ⌃⌥⌘H", isOn: Binding(
+        Toggle(L("HiDPI Mode (Retina)  ⌃⌥⌘H"), isOn: Binding(
             get: { displayStore.isHiDPIActive },
             set: { _ in displayStore.toggleHiDPI() }
         ))
@@ -99,7 +99,7 @@ struct MenuBarContentView: View {
         if displayStore.availableRefreshRates.count > 1,
            let current = displayStore.currentMode {
             ModeMenu(
-                title: "Частота обновления: \(current.refreshRateTitle)",
+                title: L("Refresh Rate: %@", current.refreshRateTitle),
                 modes: displayStore.availableRefreshRates,
                 currentID: current.id,
                 labelProvider: \.refreshRateTitle
@@ -123,8 +123,8 @@ struct MenuBarContentView: View {
 
         if displayStore.currentMode != nil {
             Button(displayStore.isCurrentModeFavorite
-                   ? "☆ Убрать текущий режим из Избранного"
-                   : "★ Добавить текущий режим в Избранное") {
+                   ? "☆ \(L("Remove current mode from Favorites"))"
+                   : "★ \(L("Add current mode to Favorites"))") {
                 displayStore.toggleCurrentModeFavorite()
             }
         }
@@ -133,14 +133,14 @@ struct MenuBarContentView: View {
 
         // 8. Сгруппированные по геометрии списки разрешений (без дублей герцовки)
         ModeMenu(
-            title: "Все разрешения HiDPI (2x)",
+            title: L("All HiDPI Resolutions (2x)"),
             modes: displayStore.hidpiModes,
             currentID: displayStore.currentMode?.id,
             onSelect: displayStore.setMode
         )
 
         ModeMenu(
-            title: "Все разрешения Low-Res (1x)",
+            title: L("All Low-Res Resolutions (1x)"),
             modes: displayStore.standardModes,
             currentID: displayStore.currentMode?.id,
             onSelect: displayStore.setMode
@@ -148,13 +148,13 @@ struct MenuBarContentView: View {
 
         // 9. Разблокировка 2K / QHD (2560×1440) и Ultrawide (3440×1440) на Apple Silicon
         if displayStore.isBuiltinSelected {
-            Text("ℹ️ Встроенный дисплей MacBook уже работает в нативном Retina HiDPI")
+            Text("ℹ️ \(L("Built-in MacBook display already runs in native Retina HiDPI"))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else {
             Button(displayStore.isVirtualHiDPIActive
-                   ? "✓ Виртуальный HiDPI-буфер (2K / Ultrawide)"
-                   : "Виртуальный HiDPI-буфер (2K / Ultrawide)") {
+                   ? "✓ \(L("Virtual HiDPI Buffer (2K / Ultrawide)"))"
+                   : L("Virtual HiDPI Buffer (2K / Ultrawide)")) {
                 // Выполняем асинхронно после закрытия меню macOS, чтобы WindowServer
                 // вышел из модального Menu Tracking Loop и не отклонял реконфигурацию экранов
                 Task {
@@ -164,10 +164,10 @@ struct MenuBarContentView: View {
             }
             .disabled(!displayStore.canManageVirtualHiDPI)
 
-            Menu("Системный профиль Override") {
+            Menu(L("System Override Profile")) {
                 Button(displayStore.hasInstalledSystemOverride
-                       ? "Удалить системный профиль Override..."
-                       : "Установить системный профиль Override...") {
+                       ? L("Remove System Override Profile...")
+                       : L("Install System Override Profile...")) {
                     Task {
                         await displayStore.toggleSystemOverride()
                     }
@@ -179,44 +179,50 @@ struct MenuBarContentView: View {
         Divider()
 
         // 10. Настройки поведения и автозапуска
-        Menu("Параметры") {
-            Toggle("Запускать при входе в систему", isOn: Binding(
+        Menu(L("Settings")) {
+            Toggle(L("Launch at Login"), isOn: Binding(
                 get: { launchStore.isEnabled },
                 set: { launchStore.setEnabled($0) }
             ))
 
-            Toggle("Восстанавливать режим при подключении", isOn: $displayStore.autoRestoreSavedMode)
+            Toggle(L("Restore Mode on Connect"), isOn: $displayStore.autoRestoreSavedMode)
 
-            Toggle("Глобальные хоткеи (⌃⌥⌘H / ⌃⌥⌘F)", isOn: $displayStore.globalHotKeysEnabled)
+            Toggle(L("Global Shortcuts (⌃⌥⌘H / ⌃⌥⌘F)"), isOn: $displayStore.globalHotKeysEnabled)
 
-            Toggle("Показывать разрешения < 1280px", isOn: $displayStore.showAllResolutions)
+            Toggle(L("Show Resolutions < 1280px"), isOn: $displayStore.showAllResolutions)
 
-            Toggle("Подтверждать смену режима диалогом", isOn: $displayStore.alwaysConfirmModeChanges)
+            Toggle(L("Always Confirm Mode Changes"), isOn: $displayStore.alwaysConfirmModeChanges)
 
             Divider()
 
-            Toggle("Автоматически проверять обновления", isOn: Binding(
+            Toggle(L("Automatically Check for Updates"), isOn: Binding(
                 get: { updateStore.automaticallyCheckForUpdates },
                 set: { updateStore.automaticallyCheckForUpdates = $0 }
             ))
 
-            Button(updateStore.isChecking ? "Проверка обновлений..." : "Проверить обновления...") {
+            Button(updateStore.isChecking ? L("Checking for Updates...") : L("Check for Updates...")) {
                 Task {
                     await updateStore.checkForUpdates(manual: true)
                 }
             }
             .disabled(updateStore.isChecking)
+
+            Divider()
+
+            Text("HiDpiSwitcher v\(updateStore.currentVersion)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
 
         Divider()
 
-        Button("Обновить список") {
+        Button(L("Refresh Displays")) {
             displayStore.refreshDisplays()
             launchStore.refresh()
         }
         .keyboardShortcut("r", modifiers: .command)
 
-        Button("Завершить") {
+        Button(L("Quit")) {
             displayStore.cleanupOnTerminate()
             NSApplication.shared.terminate(nil)
         }
@@ -261,6 +267,19 @@ struct HiDpiApp: App {
         return displayStore.isHiDPIActive ? .hidpi : .standard
     }
 
+    private var menuBarAccessibilityLabel: String {
+        switch menuBarIconState {
+        case .hidpi:
+            return L("HiDpiSwitcher: HiDPI active")
+        case .virtualHiDPI:
+            return L("HiDpiSwitcher: Virtual HiDPI active")
+        case .standard:
+            return L("HiDpiSwitcher: Standard 1x mode")
+        case .pendingRevert:
+            return L("HiDpiSwitcher: Confirm display mode")
+        }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuBarContentView(
@@ -270,6 +289,7 @@ struct HiDpiApp: App {
             )
         } label: {
             Image(nsImage: MenuBarIcon.image(for: menuBarIconState))
+                .accessibilityLabel(menuBarAccessibilityLabel)
         }
     }
 }

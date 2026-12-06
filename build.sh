@@ -16,8 +16,8 @@ if [ -f "VERSION" ]; then
     source "VERSION"
 fi
 APP_NAME="HiDpiSwitcher"
-APP_VERSION="${VERSION:-2.5.1}"
-APP_BUILD="${BUILD:-8}"
+APP_VERSION="${VERSION:-2.6.0}"
+APP_BUILD="${BUILD:-9}"
 CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-${SIGN_IDENTITY:-}}"
 
 echo "⚡️ Собираем ${APP_NAME} v${APP_VERSION} (${APP_BUILD}) в Release режиме (Universal Binary)..."
@@ -38,10 +38,15 @@ mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${FRAMEWORKS_DIR}"
 cp "${RELEASE_BIN}" "${MACOS_DIR}/${APP_NAME}"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
 
-# Копируем иконку приложения
+# Копируем иконку приложения и файлы локализации (*.lproj)
 if [ -f "${SCRIPT_DIR}/Resources/AppIcon.icns" ]; then
     cp "${SCRIPT_DIR}/Resources/AppIcon.icns" "${RESOURCES_DIR}/AppIcon.icns"
 fi
+for lproj in "${SCRIPT_DIR}/Resources/"*.lproj; do
+    if [ -d "${lproj}" ]; then
+        cp -R "${lproj}" "${RESOURCES_DIR}/"
+    fi
+done
 
 # Копируем Sparkle.framework (обязательная зависимость автообновлений)
 SPARKLE_FRAMEWORK=".build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"

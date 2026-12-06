@@ -29,19 +29,9 @@ private final class MockAppUpdateService: AppUpdateManaging {
 
 private final class MockUpdatePreferencesStore: UpdatePreferencesStore, @unchecked Sendable {
     var automaticallyCheckForUpdates: Bool = true
-    var lastCheckDate: Date? = nil
-    var skippedVersion: String? = nil
 
     func setAutomaticallyCheckForUpdates(_ enabled: Bool) {
         automaticallyCheckForUpdates = enabled
-    }
-
-    func setLastCheckDate(_ date: Date?) {
-        lastCheckDate = date
-    }
-
-    func setSkippedVersion(_ version: String?) {
-        skippedVersion = version
     }
 }
 
@@ -50,21 +40,29 @@ private final class MockUpdatePreferencesStore: UpdatePreferencesStore, @uncheck
 @Suite("HiDpiSwitcher Sparkle Update Service & Store Tests")
 struct UpdateTests {
 
-    @Test("AppUpdateService безопасно инициализируется вне .app бандла и сравнивает SemVer")
+    @Test("AppUpdateService безопасно инициализируется вне .app бандла")
     @MainActor
-    func appUpdateServiceSafeInitAndSemVer() async {
+    func appUpdateServiceSafeInit() async {
         let service = AppUpdateService()
         #expect(service.isChecking == false)
         #expect(service.status == .idle)
 
         let result = await service.checkForUpdates(isUserInitiated: false)
         #expect(result == .idle)
+    }
 
-        #expect(service.isVersion("2.5.2", greaterThan: "2.5.1") == true)
-        #expect(service.isVersion("2.6.0", greaterThan: "2.5.9") == true)
-        #expect(service.isVersion("3.0.0", greaterThan: "2.9.9") == true)
-        #expect(service.isVersion("2.5.1", greaterThan: "2.5.1") == false)
-        #expect(service.isVersion("2.5.0", greaterThan: "2.5.1") == false)
+    @Test("UpdateStore обновляет хранимое свойство automaticallyCheckForUpdates и синхронизирует сервисы")
+    @MainActor
+    func updateStoreObservableAutoCheckSync() {
+        let mockService = MockAppUpdateService()
+        let mockPrefs = MockUpdatePreferencesStore()
+        let store = UpdateStore(updateService: mockService, preferencesStore: mockPrefs)
+
+        #expect(store.automaticallyCheckForUpdates == true)
+        store.automaticallyCheckForUpdates = false
+        #expect(store.automaticallyCheckForUpdates == false)
+        #expect(mockPrefs.automaticallyCheckForUpdates == false)
+        #expect(mockService.recordedAutoCheckValues == [true, false])
     }
 
     @Test("UpdateStore синхронизирует настройку автопроверки со Sparkle-сервисом")

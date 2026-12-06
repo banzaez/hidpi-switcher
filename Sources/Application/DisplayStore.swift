@@ -1,4 +1,3 @@
-import AppKit
 import CoreGraphics
 import Foundation
 import Observation
@@ -98,6 +97,8 @@ public final class DisplayStore {
     private var debounceTask: Task<Void, Never>?
     @ObservationIgnored
     private var revertTimerTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var pendingRevertDisplayID: CGDirectDisplayID?
     @ObservationIgnored
     private var restoredDisplayIDs: Set<String> = []
     /// Частота, явно выбранная пользователем; применяется при смене разрешения, если она доступна.
@@ -214,10 +215,29 @@ public final class DisplayStore {
     }
 
     public func refreshDisplays() {
-        let rawDevices = hardwareClient.activeDisplays()
+        var rawDevices = hardwareClient.activeDisplays()
         guard !rawDevices.isEmpty else { return }
 
+        // Очищаем «осиротевшие» виртуальные дисплеи, если физический монитор был отключён
+        let rawIDs = Set(rawDevices.map(\.id))
+        var disabledOrphaned = false
+        for physicalID in virtualHiDPIService.activePhysicalDisplayIDs() where !rawIDs.contains(physicalID) {
+            virtualHiDPIService.disableVirtualHiDPI(for: physicalID)
+            disabledOrphaned = true
+        }
+        if disabledOrphaned {
+            rawDevices = hardwareClient.activeDisplays()
+            guard !rawDevices.isEmpty else { return }
+        }
+
         let devices = filterActiveDisplays(rawDevices)
+
+        if pendingRevertSeconds != nil {
+            let revertTargetID = pendingRevertDisplayID ?? selectedDisplayID
+            if !devices.contains(where: { $0.id == revertTargetID }) {
+                cancelRevertTimer(confirm: false)
+            }
+        }
 
         let activePersistentIDs = Set(devices.map {
             (virtualHiDPIService.physicalDevice(for: $0.id) ?? $0).persistentIdentifier
@@ -411,7 +431,7 @@ public final class DisplayStore {
             $0.isHiDPI == current.isHiDPI &&
             $0.freq == targetFreq
         }) else {
-            lastError = "Частота \(targetFreq) Hz недоступна для разрешения \(current.width)×\(current.height)"
+            lastError = L("Refresh rate %d Hz is unavailable for %d×%d", targetFreq, current.width, current.height)
             log.error("setRefreshRate: frequency \(targetFreq)Hz not found for \(current.width)x\(current.height) (HiDPI: \(current.isHiDPI))")
             return
         }
@@ -431,7 +451,7 @@ public final class DisplayStore {
         let previous = currentMode
 
         guard hardwareClient.setDisplayMode(mode.id, for: selectedDisplayID) else {
-            lastError = "Не удалось применить режим \(mode.width)×\(mode.height)"
+            lastError = L("Failed to apply %d×%d mode", mode.width, mode.height)
             log.error("setDisplayMode failed for mode ID \(mode.id) (\(mode.width)x\(mode.height))")
             return
         }
@@ -467,9 +487,10 @@ public final class DisplayStore {
             cancelRevertTimer(confirm: false)
             return
         }
+        let targetDisplayID = pendingRevertDisplayID ?? selectedDisplayID
         cancelRevertTimer(confirm: false)
         preferredRefreshRate = safeMode.freq
-        _ = hardwareClient.setDisplayMode(safeMode.id, for: selectedDisplayID)
+        _ = hardwareClient.setDisplayMode(safeMode.id, for: targetDisplayID)
         refreshModes()
     }
 
@@ -477,6 +498,7 @@ public final class DisplayStore {
         revertTimerTask?.cancel()
         if previousSafeMode == nil {
             previousSafeMode = safeMode
+            pendingRevertDisplayID = selectedDisplayID
         }
         pendingRevertSeconds = revertTimeoutSeconds
         revertPresenter?.showRevertDialog(store: self)
@@ -506,6 +528,7 @@ public final class DisplayStore {
         }
         pendingRevertSeconds = nil
         previousSafeMode = nil
+        pendingRevertDisplayID = nil
         revertPresenter?.dismissRevertDialog()
     }
 
@@ -577,7 +600,7 @@ public final class DisplayStore {
         statusMessage = nil
 
         if device.isBuiltin {
-            lastError = "Виртуальный HiDPI недоступен для встроенного экрана MacBook"
+            lastError = L("Virtual HiDPI is unavailable for the built-in MacBook display")
             return
         }
 
@@ -587,7 +610,7 @@ public final class DisplayStore {
                 selectedDisplayID = physicalID
             }
             isVirtualHiDPIActive = false
-            statusMessage = "Виртуальный HiDPI-буфер отключён"
+            statusMessage = L("Virtual HiDPI buffer disabled")
             refreshDisplays()
             return
         }
@@ -621,12 +644,12 @@ public final class DisplayStore {
             }
 
             if let active = currentMode {
-                statusMessage = "✓ Виртуальный HiDPI активен (\(active.width)×\(active.height))"
+                statusMessage = L("✓ Virtual HiDPI active (%d×%d)", active.width, active.height)
             } else {
-                statusMessage = "✓ Виртуальный 2K/Ultrawide HiDPI активирован"
+                statusMessage = L("✓ Virtual 2K/Ultrawide HiDPI enabled")
             }
         } else {
-            lastError = "Не удалось создать виртуальный HiDPI-буфер"
+            lastError = L("Failed to create virtual HiDPI buffer")
         }
     }
 
@@ -665,7 +688,7 @@ public final class DisplayStore {
         statusMessage = nil
 
         if device.isBuiltin {
-            lastError = "Системный профиль Override недоступен для встроенного экрана MacBook"
+            lastError = L("System Override profile is unavailable for the built-in MacBook display")
             return
         }
 
@@ -676,7 +699,7 @@ public final class DisplayStore {
             if overrideInstaller.isOverrideInstalled(for: device) {
                 try await overrideInstaller.removeOverride(for: device)
                 hasInstalledSystemOverride = false
-                statusMessage = "✓ Системный профиль удалён (переподключите экран)"
+                statusMessage = L("✓ System profile removed (reconnect display)")
             } else {
                 let native = nativeResolutionForSelectedDisplay()
                 try await overrideInstaller.installOverride(
@@ -685,7 +708,7 @@ public final class DisplayStore {
                     nativeHeight: native.height
                 )
                 hasInstalledSystemOverride = true
-                statusMessage = "✓ Профиль HiDPI установлен (переподключите экран)"
+                statusMessage = L("✓ HiDPI profile installed (reconnect display)")
             }
         } catch {
             lastError = error.localizedDescription

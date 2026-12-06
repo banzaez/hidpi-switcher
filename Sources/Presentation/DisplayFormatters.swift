@@ -4,7 +4,7 @@ extension DisplayDevice {
     /// Заголовок экрана для меню выбора.
     var menuTitle: String {
         if isBuiltin {
-            return "\(cleanName) (Встроенный)"
+            return L("%@ (Built-in)", cleanName)
         }
         return cleanName
     }
@@ -20,7 +20,7 @@ extension DisplayMode {
 
     /// Форматированное название для меню выбора частоты обновления.
     var refreshRateTitle: String {
-        freq > 0 ? "\(freq) Hz" : "Стандартная"
+        freq > 0 ? "\(freq) Hz" : L("Default")
     }
 
     /// Форматированное название для списка избранных пресетов.
@@ -34,7 +34,7 @@ extension DisplayMode {
     var statusSubtitle: String {
         let hz = freq > 0 ? " (@ \(freq)Hz)" : ""
         return isHiDPI
-            ? "✓ Retina 2x HiDPI\(hz)"
-            : "○ Стандартный 1x\(hz)"
+            ? L("✓ Retina 2x HiDPI%@", hz)
+            : L("○ Standard 1x%@", hz)
     }
 }

@@ -17,7 +17,7 @@ public enum DisplayOverrideError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .privilegedExecutionFailed(let message):
-            return "Не удалось выполнить операцию с правами администратора: \(message)"
+            return L("Failed to run operation with administrator privileges: %@", message)
         }
     }
 }
@@ -53,7 +53,7 @@ public final class SystemDisplayOverrideInstaller: DisplayOverrideInstallerProto
         )
 
         let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("hidpi-override-\(device.vendorNumber)-\(device.modelNumber).plist")
+            .appendingPathComponent("hidpi-override-\(UUID().uuidString).plist")
         try data.write(to: tempURL, options: .atomic)
         defer { try? FileManager.default.removeItem(at: tempURL) }
 
@@ -119,7 +119,7 @@ public final class SystemDisplayOverrideInstaller: DisplayOverrideInstallerProto
         }
     }
 
-    private nonisolated static func shellEscape(_ value: String) -> String {
+    internal nonisolated static func shellEscape(_ value: String) -> String {
         value.replacingOccurrences(of: "'", with: "'\\''")
     }
 }

@@ -105,24 +105,55 @@ public enum CGSNative {
             result.append(mode)
         }
 
+        // Базовая валидация ABI: если структура CGS изменилась в новой macOS, переключаемся на публичный CoreGraphics API
+        let hasValidCGS = result.contains { $0.width > 0 && $0.height > 0 && $0.density > 0 && $0.density <= 4.0 }
+        if !hasValidCGS {
+            return publicAllModes(for: displayID)
+        }
+
         return result
+    }
+
+    private static func publicAllModes(for displayID: CGDirectDisplayID) -> [DisplayMode] {
+        let options = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
+        guard let cgModes = CGDisplayCopyAllDisplayModes(displayID, options) as? [CGDisplayMode] else {
+            return []
+        }
+
+        return cgModes.map { cgMode in
+            let width = cgMode.width
+            let density = width > 0 ? Float(cgMode.pixelWidth) / Float(width) : 1.0
+            return DisplayMode(
+                id: Int(cgMode.ioDisplayModeID),
+                width: width,
+                height: cgMode.height,
+                freq: Int(cgMode.refreshRate.rounded()),
+                density: density,
+                isHiDPI: density >= 1.5
+            )
+        }
     }
 
     @discardableResult
     public static func setDisplayMode(_ modeID: Int, for displayID: CGDirectDisplayID) -> Bool {
         var config: CGDisplayConfigRef?
-        guard CGBeginDisplayConfiguration(&config) == .success, let config else {
-            return false
-        }
+        if CGBeginDisplayConfiguration(&config) == .success, let config {
+            CGSConfigureDisplayMode(config, displayID, Int32(modeID))
 
-        CGSConfigureDisplayMode(config, displayID, Int32(modeID))
-
-        // Применяем на время сессии: в случае неподдерживаемого сигнала перезагрузка сбросит режим.
-        let status = CGCompleteDisplayConfiguration(config, .forSession)
-        if status != .success {
+            // Применяем на время сессии: в случае неподдерживаемого сигнала перезагрузка сбросит режим.
+            let status = CGCompleteDisplayConfiguration(config, .forSession)
+            if status == .success {
+                return true
+            }
             CGCancelDisplayConfiguration(config)
+        }
+
+        // Fallback через публичный CoreGraphics API по ioDisplayModeID
+        let options = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
+        guard let cgModes = CGDisplayCopyAllDisplayModes(displayID, options) as? [CGDisplayMode],
+              let targetMode = cgModes.first(where: { Int($0.ioDisplayModeID) == modeID }) else {
             return false
         }
-        return true
+        return CGDisplaySetDisplayMode(displayID, targetMode, nil) == .success
     }
 }

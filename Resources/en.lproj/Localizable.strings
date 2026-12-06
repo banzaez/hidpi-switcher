@@ -1,0 +1,67 @@
+/* HiDpiSwitcher — English Localization */
+
+"Update available (%@)..." = "Update available (%@)...";
+"Display: %@" = "Display: %@";
+"Display" = "Display";
+"%@ • Virtual HiDPI" = "%@ • Virtual HiDPI";
+"Resolution: %d × %d" = "Resolution: %d × %d";
+"Detecting display..." = "Detecting display...";
+"No working HiDPI modes — enable \"Virtual HiDPI Buffer\" below" = "No working HiDPI modes — enable \"Virtual HiDPI Buffer\" below";
+"Open Login Items Settings..." = "Open Login Items Settings...";
+"HiDPI Mode (Retina)  ⌃⌥⌘H" = "HiDPI Mode (Retina)  ⌃⌥⌘H";
+"Refresh Rate: %@" = "Refresh Rate: %@";
+"Remove current mode from Favorites" = "Remove current mode from Favorites";
+"Add current mode to Favorites" = "Add current mode to Favorites";
+"All HiDPI Resolutions (2x)" = "All HiDPI Resolutions (2x)";
+"All Low-Res Resolutions (1x)" = "All Low-Res Resolutions (1x)";
+"Built-in MacBook display already runs in native Retina HiDPI" = "Built-in MacBook display already runs in native Retina HiDPI";
+"Virtual HiDPI Buffer (2K / Ultrawide)" = "Virtual HiDPI Buffer (2K / Ultrawide)";
+"System Override Profile" = "System Override Profile";
+"Remove System Override Profile..." = "Remove System Override Profile...";
+"Install System Override Profile..." = "Install System Override Profile...";
+"Settings" = "Settings";
+"Launch at Login" = "Launch at Login";
+"Restore Mode on Connect" = "Restore Mode on Connect";
+"Global Shortcuts (⌃⌥⌘H / ⌃⌥⌘F)" = "Global Shortcuts (⌃⌥⌘H / ⌃⌥⌘F)";
+"Show Resolutions < 1280px" = "Show Resolutions < 1280px";
+"Always Confirm Mode Changes" = "Always Confirm Mode Changes";
+"Automatically Check for Updates" = "Automatically Check for Updates";
+"Checking for Updates..." = "Checking for Updates...";
+"Check for Updates..." = "Check for Updates...";
+"Refresh Displays" = "Refresh Displays";
+"Quit" = "Quit";
+
+/* Menu Bar Accessibility */
+"HiDpiSwitcher: HiDPI active" = "HiDpiSwitcher: HiDPI active";
+"HiDpiSwitcher: Virtual HiDPI active" = "HiDpiSwitcher: Virtual HiDPI active";
+"HiDpiSwitcher: Standard 1x mode" = "HiDpiSwitcher: Standard 1x mode";
+"HiDpiSwitcher: Confirm display mode" = "HiDpiSwitcher: Confirm display mode";
+
+/* Formatters */
+"%@ (Built-in)" = "%@ (Built-in)";
+"Default" = "Default";
+"✓ Retina 2x HiDPI%@" = "✓ Retina 2x HiDPI%@";
+"○ Standard 1x%@" = "○ Standard 1x%@";
+
+/* Revert Confirmation Dialog */
+"Keep these display settings?" = "Keep these display settings?";
+"If you don't confirm, the previous mode will automatically restore in %d sec." = "If you don't confirm, the previous mode will automatically restore in %d sec.";
+"%d s" = "%d s";
+"Revert (Esc)" = "Revert (Esc)";
+"Keep (Enter)" = "Keep (Enter)";
+"Verify Display Settings" = "Verify Display Settings";
+
+/* DisplayStore / LaunchAtLoginStore / OverrideInstaller */
+"Refresh rate %d Hz is unavailable for %d×%d" = "Refresh rate %d Hz is unavailable for %d×%d";
+"Failed to apply %d×%d mode" = "Failed to apply %d×%d mode";
+"Virtual HiDPI is unavailable for the built-in MacBook display" = "Virtual HiDPI is unavailable for the built-in MacBook display";
+"Virtual HiDPI buffer disabled" = "Virtual HiDPI buffer disabled";
+"✓ Virtual HiDPI active (%d×%d)" = "✓ Virtual HiDPI active (%d×%d)";
+"✓ Virtual 2K/Ultrawide HiDPI enabled" = "✓ Virtual 2K/Ultrawide HiDPI enabled";
+"Failed to create virtual HiDPI buffer" = "Failed to create virtual HiDPI buffer";
+"System Override profile is unavailable for the built-in MacBook display" = "System Override profile is unavailable for the built-in MacBook display";
+"✓ System profile removed (reconnect display)" = "✓ System profile removed (reconnect display)";
+"✓ HiDPI profile installed (reconnect display)" = "✓ HiDPI profile installed (reconnect display)";
+"Launch at Login: %@" = "Launch at Login: %@";
+"Allow Launch at Login in System Settings → Login Items" = "Allow Launch at Login in System Settings → Login Items";
+"Failed to run operation with administrator privileges: %@" = "Failed to run operation with administrator privileges: %@";

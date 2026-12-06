@@ -10,6 +10,13 @@ public final class UpdateStore {
     @ObservationIgnored
     private let preferencesStore: any UpdatePreferencesStore
 
+    public var automaticallyCheckForUpdates: Bool {
+        didSet {
+            preferencesStore.setAutomaticallyCheckForUpdates(automaticallyCheckForUpdates)
+            updateService.setAutoCheckEnabled(automaticallyCheckForUpdates)
+        }
+    }
+
     public init(
         updateService: (any AppUpdateManaging)? = nil,
         preferencesStore: any UpdatePreferencesStore = UserDefaultsUpdatePreferencesStore()
@@ -17,7 +24,9 @@ public final class UpdateStore {
         let resolvedService = updateService ?? AppUpdateService.shared
         self.updateService = resolvedService
         self.preferencesStore = preferencesStore
-        resolvedService.setAutoCheckEnabled(preferencesStore.automaticallyCheckForUpdates)
+        let autoCheck = preferencesStore.automaticallyCheckForUpdates
+        self.automaticallyCheckForUpdates = autoCheck
+        resolvedService.setAutoCheckEnabled(autoCheck)
     }
 
     public var status: UpdateCheckResult {
@@ -37,14 +46,6 @@ public final class UpdateStore {
             return version
         }
         return nil
-    }
-
-    public var automaticallyCheckForUpdates: Bool {
-        get { preferencesStore.automaticallyCheckForUpdates }
-        set {
-            preferencesStore.setAutomaticallyCheckForUpdates(newValue)
-            updateService.setAutoCheckEnabled(newValue)
-        }
     }
 
     /// Проверяет наличие обновлений через Sparkle.

@@ -177,11 +177,11 @@ struct ModeResolverTests {
 
         store.toggleVirtualHiDPI()
         #expect(store.isVirtualHiDPIActive == false)
-        #expect(store.lastError?.contains("встроенного экрана") == true)
+        #expect(store.lastError?.contains("built-in MacBook display") == true)
 
         await store.toggleSystemOverride()
         #expect(store.hasInstalledSystemOverride == false)
-        #expect(store.lastError?.contains("встроенного экрана") == true)
+        #expect(store.lastError?.contains("built-in MacBook display") == true)
     }
 
     @Test("Виртуальный HiDPI-фреймбуфер (2K/Ultrawide) и системный Override переключаются через DisplayStore")
@@ -600,6 +600,118 @@ struct ModeResolverTests {
         store.selectDisplay(1)
         #expect(store.needsVirtualHiDPIHint == false)
     }
+
+    @Test("Отключение физического монитора очищает осиротевший виртуальный HiDPI-дисплей")
+    @MainActor
+    func orphanedVirtualDisplayCleanedUpOnDisconnect() {
+        let mockClient = MockHardwareClient()
+        let mockVirtual = MockVirtualHiDPIService()
+        let virtualID: CGDirectDisplayID = 200
+        mockVirtual.virtualIDByPhysicalID = [2: virtualID]
+        var externalConnected = true
+
+        mockClient.dynamicDisplaysProvider = {
+            var list = [DisplayDevice(id: 1, name: "Built-in Retina", isMain: false, isBuiltin: true)]
+            if externalConnected {
+                list.append(DisplayDevice(id: 2, name: "LG UltraFine 4K", isMain: true, isBuiltin: false))
+                if mockVirtual.activeIDs.contains(2) {
+                    list.append(DisplayDevice(id: virtualID, name: "LG UltraFine 4K (HiDPI)", isMain: true, isBuiltin: false))
+                }
+            } else if mockVirtual.activeIDs.contains(2) {
+                list.append(DisplayDevice(id: virtualID, name: "LG UltraFine 4K (HiDPI)", isMain: false, isBuiltin: false))
+            }
+            return list
+        }
+
+        let store = DisplayStore(
+            hardwareClient: mockClient,
+            preferencesStore: MockPreferencesStore(),
+            hotKeyService: MockHotKeyService(),
+            virtualHiDPIService: mockVirtual,
+            overrideInstaller: MockOverrideInstaller(),
+            revertTimeoutSeconds: 0
+        )
+
+        store.toggleVirtualHiDPI()
+        #expect(store.isVirtualHiDPIActive == true)
+        #expect(mockVirtual.activeIDs.contains(2))
+
+        externalConnected = false
+        store.refreshDisplays()
+
+        #expect(!mockVirtual.activeIDs.contains(2))
+        #expect(store.connectedDisplays.map(\.id) == [1])
+        #expect(store.selectedDisplayID == 1)
+    }
+
+    @Test("Таймер отката сбрасывается при физическом отключении целевого монитора")
+    @MainActor
+    func revertTimerCancelledWhenTargetDisplayDisconnects() {
+        let mockClient = MockHardwareClient()
+        let mockPresenter = MockRevertPresenter()
+        var externalConnected = true
+
+        mockClient.dynamicDisplaysProvider = {
+            var list = [DisplayDevice(id: 1, name: "Built-in Retina", isMain: false, isBuiltin: true)]
+            if externalConnected {
+                list.append(DisplayDevice(id: 2, name: "LG UltraFine 4K", isMain: true, isBuiltin: false))
+            }
+            return list
+        }
+
+        let store = DisplayStore(
+            hardwareClient: mockClient,
+            preferencesStore: MockPreferencesStore(),
+            hotKeyService: MockHotKeyService(),
+            virtualHiDPIService: MockVirtualHiDPIService(),
+            overrideInstaller: MockOverrideInstaller(),
+            revertTimeoutSeconds: 10,
+            revertPresenter: mockPresenter
+        )
+
+        store.toggleHiDPI()
+        #expect(store.pendingRevertSeconds == 10)
+        #expect(mockPresenter.showCallCount == 1)
+
+        externalConnected = false
+        store.refreshDisplays()
+
+        #expect(store.pendingRevertSeconds == nil)
+        #expect(mockPresenter.dismissCallCount == 1)
+        #expect(store.selectedDisplayID == 1)
+    }
+
+    @Test("UserDefaultsDisplayPreferencesStore сохраняет и кэширует настройки дисплея")
+    @MainActor
+    func userDefaultsPreferencesStoreRoundTrip() {
+        let suiteName = "HiDpiSwitcherTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = UserDefaultsDisplayPreferencesStore(defaults: defaults)
+        let device = DisplayDevice(id: 2, name: "Dell U2724D", isMain: false, isBuiltin: false, vendorNumber: 0x10ac, modelNumber: 0x4235, serialNumber: 123)
+        let key = ModeKey(width: 2560, height: 1440, freq: 120, isHiDPI: true)
+
+        #expect(store.preferredModeKey(for: device) == nil)
+        store.setPreferredModeKey(key, for: device)
+        store.setFavoriteModeKeys([key], for: device)
+        store.addVerifiedModeKey(key, for: device)
+        store.setVirtualHiDPIEnabled(true, for: device)
+
+        // Проверяем чтение из нового экземпляра поверх того же UserDefaults
+        let reloaded = UserDefaultsDisplayPreferencesStore(defaults: defaults)
+        #expect(reloaded.preferredModeKey(for: device) == key)
+        #expect(reloaded.favoriteModeKeys(for: device) == [key])
+        #expect(reloaded.verifiedModeKeys(for: device).contains(key))
+        #expect(reloaded.isVirtualHiDPIEnabled(for: device) == true)
+    }
+
+    @Test("SystemDisplayOverrideInstaller.shellEscape корректно экранирует одинарные кавычки и спецсимволы")
+    func shellEscapeHandlesQuotesAndSpaces() {
+        let input = "/tmp/My 'Display' Override/file.plist"
+        let escaped = SystemDisplayOverrideInstaller.shellEscape(input)
+        #expect(escaped == "/tmp/My '\\''Display'\\'' Override/file.plist")
+    }
 }
 
 // MARK: - Тестовые дублёры (Mocks)
@@ -714,6 +826,10 @@ private final class MockVirtualHiDPIService: VirtualHiDPIServiceProtocol {
             return true
         }
         return virtualIDByPhysicalID.contains { activeIDs.contains($0.key) && $0.value == physicalDisplayID }
+    }
+
+    func activePhysicalDisplayIDs() -> [CGDirectDisplayID] {
+        Array(activeIDs)
     }
 
     func virtualDisplayID(for physicalDisplayID: CGDirectDisplayID) -> CGDirectDisplayID? {

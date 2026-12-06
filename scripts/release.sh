@@ -49,8 +49,8 @@ if [ -f "VERSION" ]; then
     # shellcheck disable=SC1091
     source "VERSION"
 fi
-CURRENT_VERSION="${VERSION:-2.5.1}"
-CURRENT_BUILD="${BUILD:-8}"
+CURRENT_VERSION="${VERSION:-2.6.0}"
+CURRENT_BUILD="${BUILD:-9}"
 
 bump_version() {
     local ver="$1"
@@ -150,6 +150,16 @@ ZIP_PATH="$PROJECT_ROOT/$ZIP_NAME"
 echo -e "${BLUE}3. Упаковка в zip ($ZIP_NAME)...${NC}"
 rm -f "$ZIP_PATH"
 ditto -c -k --keepParent "$APP_BUNDLE" "$ZIP_PATH"
+
+# 3.5. Опциональная нотаризация Apple (если задан профиль NOTARYTOOL_PROFILE)
+if [ -n "${NOTARYTOOL_PROFILE:-}" ]; then
+    echo -e "${BLUE}3.5. Нотаризация через xcrun notarytool (профиль: $NOTARYTOOL_PROFILE)...${NC}"
+    xcrun notarytool submit "$ZIP_PATH" --keychain-profile "$NOTARYTOOL_PROFILE" --wait
+    xcrun stapler staple "$APP_BUNDLE"
+    rm -f "$ZIP_PATH"
+    ditto -c -k --keepParent "$APP_BUNDLE" "$ZIP_PATH"
+    echo -e "  ${GREEN}Нотаризация и stapling успешно завершены!${NC}"
+fi
 
 # 4. Обновление и подпись appcast.xml в изолированной директории
 echo -e "${BLUE}4. Генерация и Ed25519-подпись appcast.xml...${NC}"

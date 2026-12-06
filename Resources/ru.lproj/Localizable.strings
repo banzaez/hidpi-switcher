@@ -1,0 +1,67 @@
+/* HiDpiSwitcher — Russian Localization */
+
+"Update available (%@)..." = "Доступно обновление (%@)...";
+"Display: %@" = "Выбор экрана: %@";
+"Display" = "Экран";
+"%@ • Virtual HiDPI" = "%@ • Виртуальный HiDPI";
+"Resolution: %d × %d" = "Разрешение: %d × %d";
+"Detecting display..." = "Определение экрана...";
+"No working HiDPI modes — enable \"Virtual HiDPI Buffer\" below" = "Нет рабочих HiDPI-режимов — включите «Виртуальный HiDPI-буфер» ниже";
+"Open Login Items Settings..." = "Открыть настройки «Объекты входа»...";
+"HiDPI Mode (Retina)  ⌃⌥⌘H" = "Режим HiDPI (Retina)  ⌃⌥⌘H";
+"Refresh Rate: %@" = "Частота обновления: %@";
+"Remove current mode from Favorites" = "Убрать текущий режим из Избранного";
+"Add current mode to Favorites" = "Добавить текущий режим в Избранное";
+"All HiDPI Resolutions (2x)" = "Все разрешения HiDPI (2x)";
+"All Low-Res Resolutions (1x)" = "Все разрешения Low-Res (1x)";
+"Built-in MacBook display already runs in native Retina HiDPI" = "Встроенный дисплей MacBook уже работает в нативном Retina HiDPI";
+"Virtual HiDPI Buffer (2K / Ultrawide)" = "Виртуальный HiDPI-буфер (2K / Ultrawide)";
+"System Override Profile" = "Системный профиль Override";
+"Remove System Override Profile..." = "Удалить системный профиль Override...";
+"Install System Override Profile..." = "Установить системный профиль Override...";
+"Settings" = "Параметры";
+"Launch at Login" = "Запускать при входе в систему";
+"Restore Mode on Connect" = "Восстанавливать режим при подключении";
+"Global Shortcuts (⌃⌥⌘H / ⌃⌥⌘F)" = "Глобальные хоткеи (⌃⌥⌘H / ⌃⌥⌘F)";
+"Show Resolutions < 1280px" = "Показывать разрешения < 1280px";
+"Always Confirm Mode Changes" = "Подтверждать смену режима диалогом";
+"Automatically Check for Updates" = "Автоматически проверять обновления";
+"Checking for Updates..." = "Проверка обновлений...";
+"Check for Updates..." = "Проверить обновления...";
+"Refresh Displays" = "Обновить список";
+"Quit" = "Завершить";
+
+/* Menu Bar Accessibility */
+"HiDpiSwitcher: HiDPI active" = "HiDpiSwitcher: режим HiDPI активен";
+"HiDpiSwitcher: Virtual HiDPI active" = "HiDpiSwitcher: виртуальный HiDPI активен";
+"HiDpiSwitcher: Standard 1x mode" = "HiDpiSwitcher: стандартный режим 1x";
+"HiDpiSwitcher: Confirm display mode" = "HiDpiSwitcher: подтвердите режим экрана";
+
+/* Formatters */
+"%@ (Built-in)" = "%@ (Встроенный)";
+"Default" = "Стандартная";
+"✓ Retina 2x HiDPI%@" = "✓ Retina 2x HiDPI%@";
+"○ Standard 1x%@" = "○ Стандартный 1x%@";
+
+/* Revert Confirmation Dialog */
+"Keep these display settings?" = "Сохранить новые параметры экрана?";
+"If you don't confirm, the previous mode will automatically restore in %d sec." = "Если вы не подтвердите выбор, прежний режим автоматически восстановится через %d сек.";
+"%d s" = "%d с";
+"Revert (Esc)" = "Вернуть прежний (Esc)";
+"Keep (Enter)" = "Сохранить (Enter)";
+"Verify Display Settings" = "Проверка параметров экрана";
+
+/* DisplayStore / LaunchAtLoginStore / OverrideInstaller */
+"Refresh rate %d Hz is unavailable for %d×%d" = "Частота %d Hz недоступна для разрешения %d×%d";
+"Failed to apply %d×%d mode" = "Не удалось применить режим %d×%d";
+"Virtual HiDPI is unavailable for the built-in MacBook display" = "Виртуальный HiDPI недоступен для встроенного экрана MacBook";
+"Virtual HiDPI buffer disabled" = "Виртуальный HiDPI-буфер отключён";
+"✓ Virtual HiDPI active (%d×%d)" = "✓ Виртуальный HiDPI активен (%d×%d)";
+"✓ Virtual 2K/Ultrawide HiDPI enabled" = "✓ Виртуальный 2K/Ultrawide HiDPI активирован";
+"Failed to create virtual HiDPI buffer" = "Не удалось создать виртуальный HiDPI-буфер";
+"System Override profile is unavailable for the built-in MacBook display" = "Системный профиль Override недоступен для встроенного экрана MacBook";
+"✓ System profile removed (reconnect display)" = "✓ Системный профиль удалён (переподключите экран)";
+"✓ HiDPI profile installed (reconnect display)" = "✓ Профиль HiDPI установлен (переподключите экран)";
+"Launch at Login: %@" = "Автозапуск: %@";
+"Allow Launch at Login in System Settings → Login Items" = "Разрешите автозапуск в Системных настройках → Объекты входа";
+"Failed to run operation with administrator privileges: %@" = "Не удалось выполнить операцию с правами администратора: %@";

@@ -14,7 +14,7 @@ struct RevertConfirmationView: View {
                     .frame(width: 48, height: 48)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Сохранить новые параметры экрана?")
+                    Text(L("Keep these display settings?"))
                         .font(.headline)
 
                     if let current = store.currentMode {
@@ -49,7 +49,7 @@ struct RevertConfirmationView: View {
                     }
 
                     if let seconds = store.pendingRevertSeconds {
-                        Text("Если вы не подтвердите выбор, прежний режим автоматически восстановится через \(seconds) сек.")
+                        Text(L("If you don't confirm, the previous mode will automatically restore in %d sec.", seconds))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -67,21 +67,21 @@ struct RevertConfirmationView: View {
                     .tint(seconds <= 3 ? .red : .accentColor)
                     .animation(.linear(duration: 1.0), value: seconds)
 
-                    Text("\(seconds) с")
+                    Text(L("%d s", seconds))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(seconds <= 3 ? .red : .secondary)
                 }
             }
 
             HStack(spacing: 14) {
-                Button("Вернуть прежний (Esc)") {
+                Button(L("Revert (Esc)")) {
                     store.revertPendingMode()
                 }
                 .keyboardShortcut(.cancelAction)
 
                 Spacer()
 
-                Button("Сохранить (Enter)") {
+                Button(L("Keep (Enter)")) {
                     store.confirmPendingMode()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -150,7 +150,7 @@ public final class RevertConfirmationPresenter: NSObject, RevertDialogPresenter,
         }
 
         let newPanel = FloatingKeyPanel.make(
-            title: "Проверка параметров экрана",
+            title: L("Verify Display Settings"),
             level: .modalPanel,
             rootView: RevertConfirmationView(store: store),
             delegate: self
