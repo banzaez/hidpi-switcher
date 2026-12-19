@@ -3,6 +3,15 @@
     <channel>
         <title>HiDpiSwitcher</title>
         <item>
+            <title>2.8.0</title>
+            <pubDate>Sat, 19 Dec 2026 17:38:02 +0200</pubDate>
+            <sparkle:version>11</sparkle:version>
+            <sparkle:shortVersionString>2.8.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/banzaez/hidpi-switcher/releases/download/v2.8.0/HiDpiSwitcher-v2.8.0-macOS.zip" length="2466521" type="application/octet-stream" sparkle:edSignature="lklRboreO2RAmxPMhV7YHGJx5GLkt/4zyJM/+ZAXEvn8S7TezouQ/0aQqQ0topUG8lCINAAabsQMVcbCjikhAA=="/>
+        </item>
+        <item>
             <title>2.7.0</title>
             <pubDate>Sun, 06 Dec 2026 14:21:12 +0200</pubDate>
             <sparkle:version>10</sparkle:version>
