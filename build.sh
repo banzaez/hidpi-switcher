@@ -11,19 +11,25 @@ if [ "${1:-}" == "test" ]; then
 fi
 
 # Чтение версии из единого источника истины (VERSION)
-if [ -f "VERSION" ]; then
-    # shellcheck disable=SC1091
-    source "VERSION"
+if [ ! -f "VERSION" ]; then
+    echo "❌ Ошибка: файл VERSION не найден." >&2
+    exit 1
+fi
+# shellcheck disable=SC1091
+source "VERSION"
+if [ -z "${VERSION:-}" ] || [ -z "${BUILD:-}" ]; then
+    echo "❌ Ошибка: в файле VERSION должны быть заданы VERSION и BUILD." >&2
+    exit 1
 fi
 APP_NAME="HiDpiSwitcher"
-APP_VERSION="${VERSION:-2.6.0}"
-APP_BUILD="${BUILD:-9}"
+APP_VERSION="${VERSION}"
+APP_BUILD="${BUILD}"
 CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-${SIGN_IDENTITY:-}}"
 
-echo "⚡️ Собираем ${APP_NAME} v${APP_VERSION} (${APP_BUILD}) в Release режиме (Universal Binary)..."
-swift build -c release --arch arm64 --arch x86_64
+echo "⚡️ Собираем ${APP_NAME} v${APP_VERSION} (${APP_BUILD}) в Release режиме (Apple Silicon arm64)..."
+swift build -c release --arch arm64
 
-RELEASE_BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/${APP_NAME}"
+RELEASE_BIN="$(swift build -c release --arch arm64 --show-bin-path)/${APP_NAME}"
 APP_DIR="${SCRIPT_DIR}/${APP_NAME}.app"
 CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
@@ -55,6 +61,23 @@ if [ ! -d "${SPARKLE_FRAMEWORK}" ]; then
     exit 1
 fi
 cp -R "${SPARKLE_FRAMEWORK}" "${FRAMEWORKS_DIR}/"
+
+# Вырезаем x86_64 из бинарников Sparkle.framework (оставляем только arm64 для Apple Silicon)
+SPARKLE_DEST="${FRAMEWORKS_DIR}/Sparkle.framework"
+if [ -d "${SPARKLE_DEST}" ]; then
+    echo "✂️ Удаляем slice x86_64 из Sparkle.framework (оставляем только arm64)..."
+    while IFS= read -r -d '' bin; do
+        if [ -f "${bin}" ] && [ ! -L "${bin}" ]; then
+            if file -b "${bin}" | grep -q "universal binary"; then
+                if lipo -info "${bin}" 2>/dev/null | grep -q "arm64"; then
+                    lipo -thin arm64 "${bin}" -output "${bin}.arm64"
+                    mv "${bin}.arm64" "${bin}"
+                    chmod +x "${bin}"
+                fi
+            fi
+        fi
+    done < <(find "${SPARKLE_DEST}" -type f -perm +111 -print0)
+fi
 
 # Настраиваем rpath для поиска Frameworks (без ошибки, если rpath уже прописан)
 if ! otool -l "${MACOS_DIR}/${APP_NAME}" | grep -q "@executable_path/../Frameworks"; then
@@ -92,7 +115,6 @@ else
 fi
 
 # Подписываем вложенные компоненты Sparkle изнутри наружу
-SPARKLE_DEST="${FRAMEWORKS_DIR}/Sparkle.framework"
 if [ -d "${SPARKLE_DEST}" ]; then
     while IFS= read -r xpc; do
         sign_item "${ACTIVE_IDENTITY}" "${xpc}"

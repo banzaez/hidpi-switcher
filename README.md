@@ -15,7 +15,7 @@
   <a href="https://developer.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14.0%2B%20(Sonoma%20%7C%20Sequoia%20%7C%20Tahoe)-black?logo=apple" alt="macOS 14+"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift" alt="Swift 6.0"></a>
   <a href="https://github.com/banzaez/hidpi-switcher/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-34C759.svg" alt="License: MIT"></a>
-  <a href="https://github.com/banzaez/hidpi-switcher"><img src="https://img.shields.io/badge/Architecture-Universal%20(Apple%20Silicon%20%2B%20Intel)-6851FF" alt="Universal Binary"></a>
+  <a href="https://github.com/banzaez/hidpi-switcher"><img src="https://img.shields.io/badge/Architecture-Apple%20Silicon%20(arm64)-6851FF" alt="Apple Silicon (arm64)"></a>
   <a href="https://github.com/banzaez/hidpi-switcher"><img src="https://img.shields.io/badge/Unit%20Tests-28%20passed-34C759" alt="Tests"></a>
 </p>
 
@@ -148,7 +148,7 @@ Sources/
 ## Requirements
 
 - **Operating System**: macOS 14.0 Sonoma, macOS 15.0 Sequoia, macOS 16.0 Tahoe or newer.
-- **Hardware**: Apple Silicon (M1, M2, M3, M4, M5) or Intel Mac.
+- **Hardware**: Apple Silicon (M1, M2, M3, M4, M5).
 - **Permissions**: Standard user permissions. No Accessibility permissions required.
 
 ---
@@ -156,7 +156,7 @@ Sources/
 ## Installation
 
 ### Pre-built Binary
-Download the latest `HiDpiSwitcher-vX.Y.Z.zip` from [GitHub Releases](https://github.com/banzaez/hidpi-switcher/releases). Unpack the archive and move `HiDpiSwitcher.app` into `/Applications`.
+Download the latest `HiDpiSwitcher-vX.Y.Z-macOS.zip` from [GitHub Releases](https://github.com/banzaez/hidpi-switcher/releases). Unpack the archive and move `HiDpiSwitcher.app` into `/Applications`.
 
 ### Build from Source
 
@@ -170,7 +170,7 @@ cd hidpi-switcher
 # Run test suite (Swift Testing)
 ./build.sh test
 
-# Build Universal Binary (arm64 + x86_64)
+# Build Apple Silicon binary (arm64)
 ./build.sh
 
 # Build and install directly to /Applications

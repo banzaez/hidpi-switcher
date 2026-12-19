@@ -45,12 +45,18 @@ done
 INPUT_VERSION="${POSITIONAL_ARGS[0]:-}"
 RELEASE_NOTES="${POSITIONAL_ARGS[1]:-}"
 
-if [ -f "VERSION" ]; then
-    # shellcheck disable=SC1091
-    source "VERSION"
+if [ ! -f "VERSION" ]; then
+    echo -e "${RED}Ошибка:${NC} Файл VERSION не найден." >&2
+    exit 1
 fi
-CURRENT_VERSION="${VERSION:-2.6.0}"
-CURRENT_BUILD="${BUILD:-9}"
+# shellcheck disable=SC1091
+source "VERSION"
+if [ -z "${VERSION:-}" ] || [ -z "${BUILD:-}" ]; then
+    echo -e "${RED}Ошибка:${NC} В файле VERSION должны быть заданы VERSION и BUILD." >&2
+    exit 1
+fi
+CURRENT_VERSION="${VERSION}"
+CURRENT_BUILD="${BUILD}"
 
 bump_version() {
     local ver="$1"

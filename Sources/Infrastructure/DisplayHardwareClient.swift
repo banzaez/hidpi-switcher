@@ -101,10 +101,11 @@ public struct LiveDisplayHardwareClient: DisplayHardwareClientProtocol {
     }
 
     private static func buildScreenNamesMap() -> [CGDirectDisplayID: String] {
+        let screens = NSScreen.screens
         var map: [CGDirectDisplayID: String] = [:]
-        map.reserveCapacity(NSScreen.screens.count)
+        map.reserveCapacity(screens.count)
 
-        for screen in NSScreen.screens {
+        for screen in screens {
             guard let id = screen.displayID else { continue }
             let localized = screen.localizedName
             if !localized.isEmpty {

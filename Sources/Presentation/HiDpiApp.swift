@@ -230,8 +230,18 @@ struct MenuBarContentView: View {
     }
 }
 
+@MainActor
+final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
+    weak var displayStore: DisplayStore?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        displayStore?.cleanupOnTerminate()
+    }
+}
+
 @main
 struct HiDpiApp: App {
+    @NSApplicationDelegateAdaptor(AppLifecycleDelegate.self) private var appDelegate
     @State private var displayStore: DisplayStore
     @State private var launchStore = LaunchAtLoginStore()
     @State private var updateStore: UpdateStore
@@ -245,16 +255,6 @@ struct HiDpiApp: App {
 
         let uStore = UpdateStore()
         _updateStore = State(initialValue: uStore)
-
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.willTerminateNotification,
-            object: nil,
-            queue: .main
-        ) { _ in
-            MainActor.assumeIsolated {
-                dStore.cleanupOnTerminate()
-            }
-        }
     }
 
     private var menuBarIconState: MenuBarIconState {
@@ -287,9 +287,15 @@ struct HiDpiApp: App {
                 launchStore: launchStore,
                 updateStore: updateStore
             )
+            .onAppear {
+                appDelegate.displayStore = displayStore
+            }
         } label: {
             Image(nsImage: MenuBarIcon.image(for: menuBarIconState))
                 .accessibilityLabel(menuBarAccessibilityLabel)
+                .onAppear {
+                    appDelegate.displayStore = displayStore
+                }
         }
     }
 }

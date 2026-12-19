@@ -16,8 +16,7 @@ public enum ModeResolver {
     ) -> ModeCatalog {
         // Отбрасываем «призрачные» частоты, которых нет у нативного сигнала панели:
         // такие режимы система перечисляет, но выводят они обрезанную картинку.
-        let rawModes = filterByNativeTimings(rawModes, currentModeID: currentModeID)
-        let targetAspectRatio = nativeAspectRatio(in: rawModes)
+        let (nativeRates, targetAspectRatio) = nativeStats(in: rawModes)
 
         var uniqueModes: [DisplayMode] = []
         uniqueModes.reserveCapacity(rawModes.count)
@@ -28,6 +27,9 @@ public enum ModeResolver {
         var current: DisplayMode?
 
         for entry in rawModes {
+            if !nativeRates.isEmpty && entry.id != currentModeID && entry.freq != 0 && !nativeRates.contains(entry.freq) {
+                continue
+            }
             let key = ModeKey(mode: entry)
             if let existingIndex = indexByKey[key] {
                 // Если среди дубликатов попался активный режим системы — сохраняем именно его ID
@@ -136,22 +138,48 @@ public enum ModeResolver {
         )
     }
 
-    /// Нативное соотношение сторон панели (по максимальному по площади режиму).
-    public static func nativeAspectRatio(in modes: [DisplayMode]) -> Double? {
-        var standardMax: DisplayMode?
-        var fallbackMax: DisplayMode?
+    /// Находит режим с максимальной площадью среди 1x-режимов (или среди всех, если 1x отсутствует).
+    private static func maxAreaMode(in modes: [DisplayMode], requiringPositiveHeight: Bool = false) -> (best1x: DisplayMode?, bestAny: DisplayMode?) {
+        var best1x: DisplayMode?
+        var bestAny: DisplayMode?
 
-        for mode in modes where mode.height > 0 {
-            if !mode.isHiDPI {
-                if standardMax.map({ mode.area > $0.area }) ?? true {
-                    standardMax = mode
-                }
+        for mode in modes {
+            if requiringPositiveHeight && mode.height <= 0 { continue }
+            if !mode.isHiDPI, best1x.map({ mode.area > $0.area }) ?? true {
+                best1x = mode
             }
-            if fallbackMax.map({ mode.area > $0.area }) ?? true {
-                fallbackMax = mode
+            if bestAny.map({ mode.area > $0.area }) ?? true {
+                bestAny = mode
             }
         }
+        return (best1x, bestAny)
+    }
 
+    /// Вычисляет частоты нативного сигнала и нативное соотношение сторон за один проход поиска максимума.
+    private static func nativeStats(in modes: [DisplayMode]) -> (refreshRates: Set<Int>, aspectRatio: Double?) {
+        let (best1x, bestAny) = maxAreaMode(in: modes)
+        let aspectRef: DisplayMode?
+        if let best1x, best1x.height > 0 {
+            aspectRef = best1x
+        } else if let bestAny, bestAny.height > 0 {
+            aspectRef = bestAny
+        } else {
+            aspectRef = modes.first(where: { !$0.isHiDPI && $0.height > 0 })
+                ?? modes.first(where: { $0.height > 0 })
+        }
+        let aspectRatio = aspectRef.map { Double($0.width) / Double($0.height) }
+
+        guard let maxArea = best1x?.area else { return ([], aspectRatio) }
+        var rates: Set<Int> = []
+        for mode in modes where !mode.isHiDPI && mode.area == maxArea && mode.freq > 0 {
+            rates.insert(mode.freq)
+        }
+        return (rates, aspectRatio)
+    }
+
+    /// Нативное соотношение сторон панели (по максимальному по площади режиму).
+    public static func nativeAspectRatio(in modes: [DisplayMode]) -> Double? {
+        let (standardMax, fallbackMax) = maxAreaMode(in: modes, requiringPositiveHeight: true)
         guard let ref = standardMax ?? fallbackMax else { return nil }
         return Double(ref.width) / Double(ref.height)
     }
@@ -177,13 +205,7 @@ public enum ModeResolver {
 
     /// Частоты нативного сигнала: частоты 1x-режимов с наибольшей площадью (физическое разрешение панели).
     public static func nativeRefreshRates(in modes: [DisplayMode]) -> Set<Int> {
-        var maxArea = -1
-        for mode in modes where !mode.isHiDPI {
-            if mode.area > maxArea {
-                maxArea = mode.area
-            }
-        }
-        guard maxArea >= 0 else { return [] }
+        guard let maxArea = maxAreaMode(in: modes).best1x?.area else { return [] }
 
         var rates: Set<Int> = []
         for mode in modes where !mode.isHiDPI && mode.area == maxArea && mode.freq > 0 {
@@ -197,16 +219,7 @@ public enum ModeResolver {
         in modes: [DisplayMode],
         fallbackMode: DisplayMode? = nil
     ) -> (width: Int, height: Int, primaryFreq: Double, additionalFreqs: [Double]) {
-        var best1x: DisplayMode?
-        var bestAny: DisplayMode?
-        for mode in modes {
-            if !mode.isHiDPI, best1x.map({ mode.area > $0.area }) ?? true {
-                best1x = mode
-            }
-            if bestAny.map({ mode.area > $0.area }) ?? true {
-                bestAny = mode
-            }
-        }
+        let (best1x, bestAny) = maxAreaMode(in: modes)
 
         let reference = best1x ?? fallbackMode ?? bestAny
         let width = reference?.width ?? 2560

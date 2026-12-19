@@ -145,8 +145,14 @@ public final class LiveVirtualHiDPIService: VirtualHiDPIServiceProtocol {
         guard let descClass = NSClassFromString("CGVirtualDisplayDescriptor"),
               let modeClass = NSClassFromString("CGVirtualDisplayMode"),
               let settingsClass = NSClassFromString("CGVirtualDisplaySettings"),
-              let displayClass = NSClassFromString("CGVirtualDisplay") else {
-            log.error("Классы CGVirtualDisplay недоступны в текущей версии macOS")
+              let displayClass = NSClassFromString("CGVirtualDisplay"),
+              Self.validateVirtualDisplayABI(
+                  descClass: descClass,
+                  modeClass: modeClass,
+                  settingsClass: settingsClass,
+                  displayClass: displayClass
+              ) else {
+            log.error("Классы или селекторы CGVirtualDisplay недоступны в текущей версии macOS")
             return nil
         }
 
@@ -296,5 +302,33 @@ public final class LiveVirtualHiDPIService: VirtualHiDPIServiceProtocol {
             disableVirtualHiDPI(for: key)
         }
         physicalIDByVirtualID.removeAll()
+    }
+
+    /// Проверяет наличие ожидаемых Objective-C селекторов у приватных классов `CGVirtualDisplay`
+    /// перед вызовом через `unsafeBitCast`, чтобы безопасно завершаться при изменении ABI в будущих macOS.
+    private static func validateVirtualDisplayABI(
+        descClass: AnyClass,
+        modeClass: AnyClass,
+        settingsClass: AnyClass,
+        displayClass: AnyClass
+    ) -> Bool {
+        let descriptorSelectors = [
+            "setVendorID:", "setProductID:", "setSerialNum:", "setName:",
+            "setMaxPixelsWide:", "setMaxPixelsHigh:", "setSizeInMillimeters:",
+            "setRedPrimary:", "setGreenPrimary:", "setBluePrimary:", "setWhitePoint:",
+            "setDispatchQueue:"
+        ]
+        let modeSelectors = ["initWithWidth:height:refreshRate:"]
+        let settingsSelectors = ["setHiDPI:", "setModes:"]
+        let displaySelectors = ["initWithDescriptor:", "displayID", "applySettings:"]
+
+        func allPresent(_ selectors: [String], on cls: AnyClass) -> Bool {
+            selectors.allSatisfy { cls.instancesRespond(to: NSSelectorFromString($0)) }
+        }
+
+        return allPresent(descriptorSelectors, on: descClass)
+            && allPresent(modeSelectors, on: modeClass)
+            && allPresent(settingsSelectors, on: settingsClass)
+            && allPresent(displaySelectors, on: displayClass)
     }
 }

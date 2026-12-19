@@ -20,5 +20,5 @@ jobs:
       - name: Run unit tests
         run: swift test
 
-      - name: Build release binary
-        run: swift build -c release
+      - name: Build release binary (arm64)
+        run: swift build -c release --arch arm64
